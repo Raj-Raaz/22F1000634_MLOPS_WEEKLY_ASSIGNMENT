@@ -1,0 +1,4 @@
+*.joblib
+*.log
+data/
+.ipynb_checkpoints/
