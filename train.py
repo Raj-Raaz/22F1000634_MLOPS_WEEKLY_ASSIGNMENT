@@ -1,4 +1,4 @@
-import io, json, logging, joblib
+import json, logging, joblib
 from datetime import datetime
 import pandas as pd
 from google.cloud import storage
@@ -13,10 +13,8 @@ logging.basicConfig(level=logging.INFO, filename="train.log", filemode="w")
 client = storage.Client()
 bucket = client.bucket(BUCKET)
 
-def read_csv(path):
-    return pd.read_csv(io.BytesIO(bucket.blob(path).download_as_bytes()))
 
-train = read_csv("data/train.csv")
+train = pd.read_csv("data/train.csv")
 X, y = train.drop(columns="species"), train["species"]
 
 model = DecisionTreeClassifier(max_depth=3, random_state=42).fit(X, y)
