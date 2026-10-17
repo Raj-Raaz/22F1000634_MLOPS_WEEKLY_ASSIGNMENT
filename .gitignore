@@ -1,4 +1,4 @@
 *.joblib
 *.log
-data/
+data/*.csv
 .ipynb_checkpoints/
