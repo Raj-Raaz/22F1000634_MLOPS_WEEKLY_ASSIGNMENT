@@ -1,10 +1,24 @@
 # 22F1000634 MLOps Weekly Assignment
 
-## Week 2 - DVC Integration
+## Week 2 - Integrating DVC into the IRIS Pipeline
 
-This branch integrates Data Version Control (DVC) into the IRIS classification pipeline.
+This repository contains my Week 2 MLOps assignment.
 
-The goal is to version the training dataset and trained model across multiple iterations, store the actual artifacts in Google Cloud Storage, and use Git + DVC to restore previous versions.
+The objective of this assignment is to integrate Data Version Control (DVC) into the existing IRIS machine learning pipeline and use Google Cloud Storage (GCS) as the DVC remote.
+
+The workflow versions both the training dataset and the trained model across multiple iterations.
+
+Git is used to track source code and lightweight `.dvc` pointer files, while the actual dataset and model artifacts are stored in Google Cloud Storage through DVC.
+
+---
+
+## Repository Branch
+
+The Week 2 implementation is available on:
+
+```text
+week_2
+
 
 ## Repository Structure
 
@@ -20,4 +34,5 @@ The goal is to version the training dataset and trained model across multiple it
 ├── model.joblib.dvc
 ├── requirements.txt
 ├── train.py
-└── README.md
+└── README.
+
