@@ -1,0 +1,109 @@
+name: Week 4 CI Pipeline
+
+on:
+  push:
+  pull_request:
+
+permissions:
+  contents: read
+  id-token: write
+  pull-requests: write
+  issues: write
+
+jobs:
+  test:
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+
+      - name: Install dependencies
+        run: |
+          python -m pip install --upgrade pip
+          pip install -r requirements.txt
+          pip install pytest
+
+      - name: Authenticate to Google Cloud
+        uses: google-github-actions/auth@v3
+        with:
+          project_id: project-cd0592ee-e29a-4926-84f
+          workload_identity_provider: projects/864682012603/locations/global/workloadIdentityPools/github/providers/github-provider
+          service_account: mlops-github-ci@project-cd0592ee-e29a-4926-84f.iam.gserviceaccount.com
+
+      - name: Pull DVC artifacts
+        run: |
+          dvc pull
+
+      - name: Run tests
+        run: |
+          pytest tests/ -v -s
+
+      - name: Set up CML
+        uses: iterative/setup-cml@v2
+
+      - name: Create CML report
+        if: always()
+        env:
+          REPO_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          echo "# Week 4 CI Report" > report.md
+          echo "" >> report.md
+          echo "## Test Result" >> report.md
+
+          if pytest tests/ -q; then
+            echo "✅ All tests passed" >> report.md
+          else
+            echo "❌ One or more tests failed" >> report.md
+          fi
+
+          echo "" >> report.md
+          echo "## Model Metric" >> report.md
+
+          python - <<'PY' >> report.md
+          import joblib
+          import pandas as pd
+          from sklearn.metrics import accuracy_score
+          from sklearn.model_selection import train_test_split
+
+          df = pd.read_csv("data/train.csv")
+
+          X = df[
+              [
+                  "sepal_length",
+                  "sepal_width",
+                  "petal_length",
+                  "petal_width",
+              ]
+          ]
+
+          y = df["species"]
+
+          _, X_test, _, y_test = train_test_split(
+              X,
+              y,
+              test_size=0.2,
+              random_state=42,
+              stratify=y,
+          )
+
+          model = joblib.load("model.joblib")
+          predictions = model.predict(X_test)
+          accuracy = accuracy_score(y_test, predictions)
+
+          print(f"- Accuracy: **{accuracy:.4f}**")
+          print("- Required threshold: **0.80**")
+          PY
+
+          echo "" >> report.md
+          echo "## Pipeline" >> report.md
+          echo "- DVC artifacts pulled from GCS" >> report.md
+          echo "- Data validation tests executed" >> report.md
+          echo "- Model evaluation test executed" >> report.md
+
+          cml comment create report.md

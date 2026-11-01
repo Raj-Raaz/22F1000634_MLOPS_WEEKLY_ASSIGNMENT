@@ -12,3 +12,7 @@ feature_repo/feature_repo/data/online_store.db
 
 # Generated Week 3 model
 feature_repo/feature_repo/iris_feast_model.joblib
+__pycache__/
+*.pyc
+__pycache__/
+*.pyc
