@@ -1,0 +1,18 @@
+*.joblib
+*.log
+data/*.csv
+.ipynb_checkpoints/
+
+# Week 3 temporary/course resources
+ga_resources/
+
+# Feast generated runtime files
+feature_repo/feature_repo/data/registry.db
+feature_repo/feature_repo/data/online_store.db
+
+# Generated Week 3 model
+feature_repo/feature_repo/iris_feast_model.joblib
+__pycache__/
+*.pyc
+__pycache__/
+*.pyc
