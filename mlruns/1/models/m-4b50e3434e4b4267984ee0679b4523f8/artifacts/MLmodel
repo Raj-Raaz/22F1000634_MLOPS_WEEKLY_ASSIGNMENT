@@ -1,0 +1,37 @@
+artifact_path: /home/jupyter/22F1000634_MLOPS_WEEKLY_ASSIGNMENT/mlruns/1/models/m-4b50e3434e4b4267984ee0679b4523f8/artifacts
+flavors:
+  python_function:
+    env:
+      conda: conda.yaml
+      virtualenv: python_env.yaml
+    loader_module: mlflow.sklearn
+    model_path: model.pkl
+    predict_fn: predict
+    python_version: 3.12.16
+  sklearn:
+    code: null
+    pickled_model: model.pkl
+    serialization_format: cloudpickle
+    sklearn_version: 1.9.1
+    skops_trusted_types: null
+is_signature_from_type_hint: false
+mlflow_version: 3.18.0
+model_id: m-4b50e3434e4b4267984ee0679b4523f8
+model_size_bytes: 2609
+model_uuid: m-4b50e3434e4b4267984ee0679b4523f8
+prompts: null
+run_id: c9cbc340376c41ba98ccd9a929901c2c
+saved_input_example_info:
+  artifact_path: input_example.json
+  pandas_orient: split
+  serving_input_path: serving_input_example.json
+  type: dataframe
+signature:
+  inputs: '[{"type": "double", "name": "sepal_length", "required": true}, {"type":
+    "double", "name": "sepal_width", "required": true}, {"type": "double", "name":
+    "petal_length", "required": true}, {"type": "double", "name": "petal_width", "required":
+    true}]'
+  outputs: '[{"type": "string", "required": true}]'
+  params: null
+type_hint_from_example: false
+utc_time_created: '2026-11-08 13:52:45.432446'
