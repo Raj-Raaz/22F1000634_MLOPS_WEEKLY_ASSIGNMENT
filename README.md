@@ -1,4 +1,26 @@
 # 22F1000634 MLOps Weekly Assignment
+
+| Item | Details |
+| --- | --- |
+| Roll number | `22F1000634` |
+| Repository | `22F1000634_MLOPS_WEEKLY_ASSIGNMENT` |
+| Current branch | `week_5` |
+
+---
+
+## Week 5 — MLflow Experiment Tracking & Model Registry
+
+Week 5 transitions model artifact management from DVC to the **MLflow Model Registry** and introduces comprehensive experiment tracking for hyperparameter tuning. 
+
+### Key Implementations
+
+*   **Hyperparameter Tuning:** Conducted 16 automated training runs varying `max_depth` (1, 2, 3, 5), `min_samples_split` (2, 5), and `criterion` ('gini', 'entropy').
+*   **Experiment Tracking:** Logged parameters, metrics (`accuracy`, `f1_macro`), and models using an MLflow SQLite backend (`sqlite:///mlflow.db`).
+*   **Model Registry (Replacing DVC for Models):** Removed `model.joblib.dvc`. Models are versioned in the MLflow Model Registry under `iris-classifier`. The best model gets the `@champion` alias.
+*   **Dynamic Inference & Evaluation:** Updated scripts to seamlessly fetch the `@champion` model directly from the MLflow registry (`models:/iris-classifier@champion`).
+*   **CI/CD Pipeline Upgrade:** GitHub Actions updated to train, track experiments, evaluate the registered model, and generate a dynamic CML report.
+
+---
 ## Week 3 — Integrating Feast Feature Store into the IRIS Pipeline
 
 | Item | Details |
