@@ -1,0 +1,19 @@
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: iris-api-deployment
+spec:
+  replicas: 1
+  selector:
+    matchLabels:
+      app: iris-api
+  template:
+    metadata:
+      labels:
+        app: iris-api
+    spec:
+      containers:
+      - name: iris-api-container
+        image: us-central1-docker.pkg.dev/project-cd0592ee-e29a-4926-84f/mlops-repo/iris-api:latest
+        ports:
+        - containerPort: 8000
