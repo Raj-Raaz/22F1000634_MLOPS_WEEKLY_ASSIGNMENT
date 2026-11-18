@@ -40,8 +40,8 @@ jobs:
     - name: Install dependencies & Pull data & Train model
       run: |
         pip install -r requirements.txt
-        dvc remote add -d myremote gs://${{ env.PROJECT_ID }}-bucket/dvcstore
-        dvc remote modify myremote projectname ${{ env.PROJECT_ID }}
+        # Tell DVC to use your GCP project for authentication
+        dvc remote modify --local storage projectname ${{ env.PROJECT_ID }}
         dvc pull
         python train.py
 
