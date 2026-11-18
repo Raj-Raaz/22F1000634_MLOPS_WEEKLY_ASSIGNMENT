@@ -40,7 +40,8 @@ jobs:
     - name: Install dependencies & Pull data & Train model
       run: |
         pip install -r requirements.txt
-        dvc remote modify myremote --local projectname ${{ env.PROJECT_ID }}
+        dvc remote add -d myremote gs://${{ env.PROJECT_ID }}-bucket/dvcstore
+        dvc remote modify myremote projectname ${{ env.PROJECT_ID }}
         dvc pull
         python train.py
 
