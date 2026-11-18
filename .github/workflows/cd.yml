@@ -7,7 +7,7 @@ on:
 
 env:
   PROJECT_ID: project-cd0592ee-e29a-4926-84f
-  REGION: us-central1
+  REGION: us-central1-a
   GAR_LOCATION: us-central1-docker.pkg.dev/project-cd0592ee-e29a-4926-84f/mlops-repo
   IMAGE_NAME: iris-api
   CLUSTER_NAME: mlops-cluster
