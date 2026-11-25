@@ -298,3 +298,26 @@ It also shows why dependency compatibility and regeneration instructions matter 
 The recorded Week 3 run retrieved **45 historical rows**, achieved **1.0 training accuracy**, and produced matching online/raw predictions for all **three entities**.
 The resulting pipeline uses Feast as a shared feature definition and retrieval layer while retaining the earlier project's versioning workflow.
 
+
+---
+
+## Week 7: Stress Testing, Observability & Scaling (`iris-api`)
+
+### Architecture & Configuration
+- **Load Generator:** `wrk` with `predict.lua` (`POST /predict` JSON payload).
+- **Autoscaling:** Kubernetes HPA (`iris-api-hpa`) targeting `50%` CPU utilization (`minReplicas: 1`, `maxReplicas: 3`) with pod resource requests (`50m` CPU / `128Mi` RAM) and limits (`250m` CPU / `256Mi` RAM).
+- **CI/CD Integration:** `.github/workflows/cd.yml` runs automated `wrk` stress validation (`-t4 -c1050 -d30s`) after every GKE deployment rollout.
+
+### Benchmark Comparison (Task 3 vs. Task 5)
+
+| Metric | `maxReplicas: 3`, `1,200` Conns (90s) | `maxReplicas: 1`, `2,000` Conns (60s) |
+| :--- | :--- | :--- |
+| **Requests/sec** | **109.85** (`9,889` total requests) | **33.18** (`1,994` total requests) |
+| **Transfer/sec** | `16.84 KB` (`1.48 MB` read) | `5.09 KB` (`305.72 KB` read) |
+| **Avg Latency** | `9.40s` (`Stdev: 511.86ms`) | `5.26s` (`Stdev: 1.41s`) |
+| **Latency (p50 / p90 / p99)** | `9.61s` / `9.89s` / `9.99s` | `5.36s` / `7.13s` / `8.80s` |
+| **Socket Errors** | `read: 0, write: 0, timeout: 5198` | `read: 4363, write: 3095709, timeout: 40` |
+
+### Key Findings & Bottlenecks
+1. **Horizontal Scaling Impact:** Scaling from 1 to 3 replicas increased sustained throughput by **3.3x** (`33.18` → `109.85 req/s`) and eliminated socket `read`/`write` resets (`0` errors vs. `3.1M+` write/read errors).
+2. **Primary Bottleneck:** Under constrained scaling (`maxReplicas: 1`) at `2,000` concurrent connections, synchronous Pandas/scikit-learn inference saturates the single pod's `250m` CPU limit first, causing Linux CFS throttling, Uvicorn event-loop blocking, and TCP connection resets.
