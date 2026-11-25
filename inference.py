@@ -21,11 +21,10 @@ model = None
 model_load_path = None
 
 try:
-    # Search across all MLflow experiment directories inside the container
     candidate_paths = (
-        glob.glob("mlruns/*/*/artifacts/model")
+        glob.glob("mlruns/*/models/*/artifacts")
+        + glob.glob("mlruns/*/*/artifacts/model")
         + glob.glob("mlruns/*/*/artifacts/*")
-        + glob.glob("mlruns/*/models/*/artifacts")
     )
     valid_model_dirs = [
         p for p in candidate_paths if os.path.isfile(os.path.join(p, "MLmodel"))
