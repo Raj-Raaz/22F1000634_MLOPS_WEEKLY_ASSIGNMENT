@@ -88,10 +88,23 @@ jobs:
           fi
 
           echo "Testing endpoint: http://$EXTERNAL_IP/predict"
-          curl -s -f -X POST "http://$EXTERNAL_IP/predict" \
-            -H "Content-Type: application/json" \
-            -d '{"sepal_length": 5.1, "sepal_width": 3.5, "petal_length": 1.4, "petal_width": 0.2}'
+          READY=0
+          for i in {1..30}; do
+            if curl -s -o /dev/null -w "%{http_code}" -X POST "http://$EXTERNAL_IP/predict" \
+              -H "Content-Type: application/json" \
+              -d '{"sepal_length": 5.1, "sepal_width": 3.5, "petal_length": 1.4, "petal_width": 0.2}' | grep -q "200"; then
+              echo "Endpoint ready on attempt $i!"
+              READY=1
+              break
+            fi
+            echo "Attempt $i/30: waiting 5s for LoadBalancer backend..."
+            sleep 5
+          done
 
-          echo ""
+          if [ "$READY" -ne 1 ]; then
+            echo "Endpoint failed to become ready in time."
+            exit 1
+          fi
+
           echo "Starting wrk stress test (1050 concurrent connections)..."
-          wrk -t4 -c1050 -d30s -s predict.lua --latency "http://$EXTERNAL_IP/predict"
+          wrk -t4 -c1050 -d30s --timeout 10s -s predict.lua --latency "http://$EXTERNAL_IP/predict"
