@@ -3,7 +3,7 @@ name: Continuous Deployment
 on:
   push:
     branches:
-      - week_6
+      - week_7
 
 env:
   PROJECT_ID: project-cd0592ee-e29a-4926-84f
@@ -22,44 +22,76 @@ jobs:
       id-token: 'write'
 
     steps:
-    - name: Checkout code
-      uses: actions/checkout@v4
+      - name: Checkout code
+        uses: actions/checkout@v4
 
-    - name: Set up Python
-      uses: actions/setup-python@v5
-      with:
-        python-version: '3.10'
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: '3.10'
 
-    - name: Authenticate to Google Cloud
-      id: auth
-      uses: google-github-actions/auth@v2
-      with:
-        workload_identity_provider: ${{ env.WORKLOAD_IDENTITY_PROVIDER }}
-        service_account: ${{ env.SERVICE_ACCOUNT }}
+      - name: Authenticate to Google Cloud
+        id: auth
+        uses: google-github-actions/auth@v2
+        with:
+          workload_identity_provider: ${{ env.WORKLOAD_IDENTITY_PROVIDER }}
+          service_account: ${{ env.SERVICE_ACCOUNT }}
 
-    - name: Install dependencies & Train model
-      run: |
-        python -m pip install --upgrade pip
-        pip install -r requirements.txt
-        dvc pull --remote gcsremote
-        python train.py
+      - name: Install dependencies & Train model
+        run: |
+          python -m pip install --upgrade pip
+          pip install -r requirements.txt
+          dvc pull --remote gcsremote
+          python train.py
 
-    - name: Configure Docker for Artifact Registry
-      run: gcloud auth configure-docker us-central1-docker.pkg.dev --quiet
+      - name: Configure Docker for Artifact Registry
+        run: gcloud auth configure-docker us-central1-docker.pkg.dev --quiet
 
-    - name: Build and Push Docker Image
-      run: |
-        docker build -t ${{ env.GAR_LOCATION }}/${{ env.IMAGE_NAME }}:latest .
-        docker push ${{ env.GAR_LOCATION }}/${{ env.IMAGE_NAME }}:latest
+      - name: Build and Push Docker Image
+        run: |
+          docker build -t ${{ env.GAR_LOCATION }}/${{ env.IMAGE_NAME }}:latest .
+          docker push ${{ env.GAR_LOCATION }}/${{ env.IMAGE_NAME }}:latest
 
-    - name: Get GKE Credentials
-      uses: google-github-actions/get-gke-credentials@v2
-      with:
-        cluster_name: ${{ env.CLUSTER_NAME }}
-        location: ${{ env.REGION }}
+      - name: Get GKE Credentials
+        uses: google-github-actions/get-gke-credentials@v2
+        with:
+          cluster_name: ${{ env.CLUSTER_NAME }}
+          location: ${{ env.REGION }}
 
-    - name: Deploy to GKE
-      run: |
-        kubectl apply -f k8s/deployment.yaml
-        kubectl apply -f k8s/service.yaml
-        kubectl rollout restart deployment/iris-api-deployment
+      - name: Deploy to GKE
+        run: |
+          kubectl apply -f k8s/deployment.yaml
+          kubectl apply -f k8s/service.yaml
+          kubectl apply -f k8s/hpa.yaml
+          kubectl rollout restart deployment/iris-api-deployment
+          kubectl rollout status deployment/iris-api-deployment --timeout=120s
+
+      - name: Install wrk
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y wrk
+
+      - name: Run Stress Test with wrk
+        run: |
+          for i in {1..30}; do
+            EXTERNAL_IP=$(kubectl get svc iris-api-service -o jsonpath='{.status.loadBalancer.ingress[0].ip}')
+            if [ -n "$EXTERNAL_IP" ]; then
+              break
+            fi
+            echo "Waiting for LoadBalancer External IP... ($i/30)"
+            sleep 5
+          done
+
+          if [ -z "$EXTERNAL_IP" ]; then
+            echo "Failed to retrieve External IP"
+            exit 1
+          fi
+
+          echo "Testing endpoint: http://$EXTERNAL_IP/predict"
+          curl -s -f -X POST "http://$EXTERNAL_IP/predict" \
+            -H "Content-Type: application/json" \
+            -d '{"sepal_length": 5.1, "sepal_width": 3.5, "petal_length": 1.4, "petal_width": 0.2}'
+
+          echo ""
+          echo "Starting wrk stress test (1050 concurrent connections)..."
+          wrk -t4 -c1050 -d30s -s predict.lua --latency "http://$EXTERNAL_IP/predict"
