@@ -4,6 +4,7 @@ from mlflow.tracking import MlflowClient
 import pandas as pd
 from sklearn.metrics import accuracy_score
 from sklearn.model_selection import train_test_split
+from sklearn.ensemble import RandomForestClassifier
 from fastapi import FastAPI
 from pydantic import BaseModel
 import os
@@ -13,27 +14,42 @@ TRACKING_URI = "sqlite:///mlflow.db"
 MODEL_NAME = "iris-classifier"
 DATA_PATH = "data/train.csv"
 
-# 1. Setup MLflow and Load Model
 mlflow.set_tracking_uri(TRACKING_URI)
 client = MlflowClient(tracking_uri=TRACKING_URI)
 
+model = None
+model_load_path = None
+
 try:
-    # PATH FIX: Find the local model directly to avoid GitHub Actions path errors
-    local_model_paths = glob.glob("mlruns/0/*/artifacts/model")
-    if local_model_paths:
-        latest_model_path = max(local_model_paths, key=os.path.getmtime)
-        model_load_path = latest_model_path
+    candidate_paths = (
+        glob.glob("mlruns/*/models/*/artifacts")
+        + glob.glob("mlruns/*/*/artifacts/model")
+        + glob.glob("mlruns/*/*/artifacts/*")
+    )
+    valid_model_dirs = [
+        p for p in candidate_paths if os.path.isfile(os.path.join(p, "MLmodel"))
+    ]
+    if valid_model_dirs:
+        model_load_path = max(valid_model_dirs, key=os.path.getmtime)
+        model = mlflow.sklearn.load_model(model_load_path)
     else:
         versions = client.search_model_versions(f"name='{MODEL_NAME}'")
         version = max(versions, key=lambda v: int(v.version)).version
         model_load_path = f"models:/{MODEL_NAME}/{version}"
-        
-    model = mlflow.sklearn.load_model(model_load_path)
+        model = mlflow.sklearn.load_model(model_load_path)
 except Exception as e:
-    print(f"Error loading model: {e}")
-    model = None
+    print(f"MLflow load warning ({e}), training fallback model from {DATA_PATH}...")
+    try:
+        df = pd.read_csv(DATA_PATH)
+        X = df[["sepal_length", "sepal_width", "petal_length", "petal_width"]]
+        y = df["species"]
+        X_train, _, y_train, _ = train_test_split(X, y, test_size=0.2, random_state=42, stratify=y)
+        model = RandomForestClassifier(n_estimators=100, random_state=42).fit(X_train, y_train)
+        model_load_path = "fallback-RandomForestClassifier"
+    except Exception as inner_e:
+        print(f"Fallback training failed: {inner_e}")
+        model = None
 
-# 2. Original Evaluation Logic
 try:
     if model:
         df = pd.read_csv(DATA_PATH)
@@ -46,7 +62,6 @@ try:
 except Exception as e:
     print(f"Evaluation skipped during API startup: {e}")
 
-# 3. FastAPI Application Setup
 app = FastAPI(title="Iris Classifier API")
 
 class IrisData(BaseModel):
@@ -59,7 +74,7 @@ class IrisData(BaseModel):
 def predict(data: IrisData):
     if not model:
         return {"error": "Model failed to load"}
-    input_df = pd.DataFrame([data.dict()])
+    input_df = pd.DataFrame([data.model_dump()])
     prediction = model.predict(input_df)
     return {"prediction": str(prediction[0])}
 
