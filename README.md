@@ -321,3 +321,63 @@ The resulting pipeline uses Feast as a shared feature definition and retrieval l
 ### Key Findings & Bottlenecks
 1. **Horizontal Scaling Impact:** Scaling from 1 to 3 replicas increased sustained throughput by **3.3x** (`33.18` → `109.85 req/s`) and eliminated socket `read`/`write` resets (`0` errors vs. `3.1M+` write/read errors).
 2. **Primary Bottleneck:** Under constrained scaling (`maxReplicas: 1`) at `2,000` concurrent connections, synchronous Pandas/scikit-learn inference saturates the single pod's `250m` CPU limit first, causing Linux CFS throttling, Uvicorn event-loop blocking, and TCP connection resets.
+
+---
+
+# Week 9 - Explainability, Fairness and Drift
+
+## Objectives
+
+- Introduce a synthetic sensitive attribute.
+- Evaluate fairness using Fairlearn MetricFrame.
+- Explain model predictions using SHAP.
+- Detect data drift using the KS statistical test.
+- Document model governance through a model card.
+
+## Installation
+
+pip install -r requirements_week9.txt
+
+## Execution
+
+Run the following scripts in sequence:
+
+1. python train_week9.py
+2. python fairness_analysis.py
+3. python explainability.py
+4. python drift_detection.py
+
+## Results
+
+| Metric | Result |
+|---|---:|
+| Model Accuracy | 93.33% |
+| Macro Precision | 93.33% |
+| Macro Recall | 93.33% |
+| Macro F1-score | 93.33% |
+| Fairness Accuracy Gap | 1.81 pp |
+| Fairness Precision Gap | 1.11 pp |
+| Fairness Recall Gap | 1.11 pp |
+| Drifted Features | 2 out of 4 |
+| Accuracy After Simulated Drift | 33.33% |
+| Accuracy Drop | 60 pp |
+
+## Generated Artifacts
+
+All generated results are available in artifacts/week9/.
+
+- fairness_metrics.csv
+- fairness_gaps.csv
+- fairness_comparison.png
+- shap_setosa.png
+- shap_versicolor.png
+- shap_virginica.png
+- shap_feature_importance.csv
+- drift_results.csv
+- drift_model_impact.csv
+- data_drift.png
+
+## Model Governance
+
+Refer to MODEL_CARD.md for model information,
+performance, fairness, explainability and limitations.
